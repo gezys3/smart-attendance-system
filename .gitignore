@@ -5,8 +5,10 @@ __pycache__/
 venv/
 
 # Biometric data - never commit (see README §12)
-data/students/
-data/test_set/
+data/students/*
+data/test_set/*
+!data/students/.gitkeep
+!data/test_set/.gitkeep
 *.pkl
 *.npy
 
