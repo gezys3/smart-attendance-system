@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Biometric data - never commit (see README §12)
+data/students/
+data/test_set/
+*.pkl
+*.npy
+
+# Model files - download per README §14
+models/*.onnx
+
+# Real attendance logs (only the sample is committed)
+attendance/*.csv
+!attendance/sample_attendance.csv
+
+# Course material
+*.pdf
+
+# OS / editor
+.DS_Store
+.vscode/
