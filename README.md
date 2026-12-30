@@ -110,14 +110,21 @@ Webcam ──► OpenCV (capture frame)
 ```
 smart-attendance-system/
 ├── src/
-│   ├── main.py               # Entry point: runs the live attendance app
+│   ├── main.py               # Entry point: opens the app
+│   ├── app.py                # The window: video + Scan or Register
+│   ├── scan_panel.py         # Scan mode: recognise faces, class list
+│   ├── register_panel.py     # Register mode: name + 8 guided photos
 │   ├── config.py             # Settings: paths, threshold, detector choice, camera index
 │   ├── camera.py             # Opens webcam, returns frames
 │   ├── detector.py           # Haar and YuNet detectors (same interface: frame → boxes)
 │   ├── recognizer.py         # SFace: face → embedding → best-matching name
 │   ├── register.py           # Enrols students from photos → saves embeddings
+│   ├── ui.py                 # Colours, fonts, face tags, widgets
+│   ├── build_exe.py          # Builds SmartAttendance.exe
+│   ├── model_files.py        # Downloads the model files on first use
 │   ├── attendance_logger.py  # Duplicate check + append to CSV
 │   └── evaluate.py           # Runs the comparison experiment on the test set
+├── assets/fonts/             # Barlow Semi Condensed (open licence)
 ├── models/                   # Downloaded .onnx model files (git-ignored)
 ├── data/
 │   ├── students/             # Registration photos, one folder per student (git-ignored)
@@ -135,8 +142,9 @@ smart-attendance-system/
 
 ### How the modules talk to each other
 
-- `main.py` reads settings from `config.py`, gets frames from `camera.py`, passes each frame to `detector.py`, passes each face to `recognizer.py`, then sends recognised names to `attendance_logger.py`.
-- `detector.py` gives Haar and YuNet the **same function shape** (frame in → list of boxes out). Switching method = changing one line in `config.py`.
+- `main.py` opens `app.py`, which gets frames from `camera.py` and passes each one to the open panel.
+- `scan_panel.py` passes the frame to `detector.py`, each face to `recognizer.py`, then sends recognised names to `attendance_logger.py` (see the TODO in `mark_present`).
+- `detector.py` gives Haar and YuNet the **same function shape** (frame in → list of `Face` out; YuNet also fills in landmarks). Switching method = changing one line in `config.py`.
 - `register.py` and `recognizer.py` share the same embedding file, so registration and recognition always match.
 - `evaluate.py` reuses `detector.py` and `recognizer.py` — the experiment tests exactly the code the app uses.
 
@@ -151,19 +159,19 @@ flowchart TD
     C --> D[Capture frame]
     D --> E{Detect faces<br/>Haar or YuNet}
     E -- No face --> J
-    E -- Face found --> F[Crop face and resize to 112x112]
+    E -- Face found --> F[Straighten and crop face to 112x112]
     F --> G[SFace: create embedding]
     G --> H{Similarity to best match<br/>≥ threshold?}
-    H -- No --> I1[Label 'Unknown'<br/>red box, not logged]
+    H -- No --> I1[Label 'Unknown'<br/>white box, not logged]
     H -- Yes --> I2[Label student name<br/>green box]
     I2 --> K{Already logged<br/>this session?}
     K -- Yes --> J
     K -- No --> L[Append Name, Date, Time to CSV]
     L --> J
     I1 --> J[Show frame with boxes and FPS]
-    J --> M{User pressed Q?}
+    J --> M{Window closed?}
     M -- No --> D
-    M -- Yes --> N[Close webcam, print attendance summary]
+    M -- Yes --> N[Close webcam]
 ```
 
 ### Step by step
@@ -173,13 +181,13 @@ flowchart TD
 | 1. Webcam initialisation | Open camera 0; stop with a clear error if it fails | OpenCV `VideoCapture` |
 | 2. Live capture | Read frames in a loop | OpenCV |
 | 3. Face detection | Find all faces → list of boxes | Haar or YuNet |
-| 4. Extraction & preprocessing | Crop each box, resize to 112×112 (SFace input size) | OpenCV |
+| 4. Extraction & preprocessing | YuNet: straighten the face using its 5 landmarks. Haar: square crop around the box. Both give 112×112 (SFace input size) | OpenCV |
 | 5. Recognition | Turn face into an embedding; compare with every registered student using **cosine similarity** | SFace |
-| 6. Threshold check | If best similarity < threshold → "Unknown". Start from OpenCV's suggested value (0.363) and tune on our own data | `config.py` |
+| 6. Threshold check | If best similarity < threshold → "Unknown". We use 0.50: in a test on the public Georgia Tech face database, OpenCV's suggested 0.363 let some strangers in. Check it again on our own data | `config.py` |
 | 7. Display | Draw box + name + score; show FPS in the corner | OpenCV |
 | 8. Duplicate check | Skip if the student is already logged this session | `attendance_logger.py` |
 | 9. Save | Append row to CSV | Pandas / `csv` |
-| 10. Show result | On exit, print who was marked present | Python |
+| 10. Show result | The class list on screen shows who is present | Tkinter |
 
 ---
 
@@ -236,7 +244,7 @@ To label easily: sample **1 frame per second** from each video and mark who is t
 
 ### 8.2 Fair preprocessing
 
-YuNet also gives facial landmarks (which allow face alignment), but Haar does not. For a fair test, **both methods use the same simple crop-and-resize** before SFace.
+YuNet also gives facial landmarks (which allow face alignment), but Haar does not. For a fair test, **both methods use the same simple crop-and-resize** before SFace: `recognizer.crop_face(frame, face, align=False)`.
 *Optional extra row:* YuNet + alignment, to show how much alignment helps.
 
 ### 8.3 Metrics
@@ -398,8 +406,6 @@ Face images and embeddings are **biometric data**.
 
 ## 14. Setup
 
-> Fill in as the code is written.
-
 ```bash
 git clone <repo-url>
 cd smart-attendance-system
@@ -408,7 +414,26 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Download these model files into `models/` (from the OpenCV Zoo GitHub repo):
+Start the app. Use **Register** to add students (8 guided photos) and **Scan** to take attendance:
+
+```bash
+python src/main.py
+```
+
+Build `SmartAttendance.exe` (Windows) for a double-click version. Build it again after changing the code:
+
+```bash
+pip install pyinstaller
+python src/build_exe.py
+```
+
+The `.exe` keeps students and attendance in the folder it sits in.
+
+To use existing photos, put them in `data/students/<Name>/` and run `python src/register.py`.
+
+> Keep OpenCV below version 5. OpenCV 5 removed Haar Cascade, which is our Method 1.
+
+These model files download into `models/` on first run. If that fails, get them from the OpenCV Zoo GitHub repo:
 - `face_detection_yunet_2023mar.onnx`
 - `face_recognition_sface_2021dec.onnx`
 
