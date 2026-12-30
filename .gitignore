@@ -22,6 +22,10 @@ attendance/*.csv
 # Course material
 *.pdf
 
+# Built app
+build/
+*.exe
+
 # OS / editor
 .DS_Store
 .vscode/
