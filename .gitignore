@@ -29,3 +29,7 @@ build/
 # OS / editor
 .DS_Store
 .vscode/
+
+# Sample images show faces, comparison.csv has names (see README §12)
+results/samples/
+results/comparison.*

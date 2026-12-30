@@ -49,12 +49,20 @@ class FaceRecognizer:
 
     def identify(self, face_img):
         """Return (name, score) for the best match, or (UNKNOWN_LABEL, score)."""
-        if not self.students:
-            return config.UNKNOWN_LABEL, 0.0
+        return self.best_match(self.scores(face_img))
 
+    def scores(self, face_img):
+        """Return {name: similarity} for every registered student."""
+        if not self.students:
+            return {}
         # Both sides have length 1, so the dot product is the cosine similarity
         face = self.get_embedding(face_img)
-        scores = {name: float(face @ known) for name, known in self.students.items()}
+        return {name: float(face @ known) for name, known in self.students.items()}
+
+    def best_match(self, scores):
+        """Return (name, score) for the highest score, or (UNKNOWN_LABEL, score)."""
+        if not scores:
+            return config.UNKNOWN_LABEL, 0.0
         best = max(scores, key=scores.get)
         if scores[best] < config.RECOGNITION_THRESHOLD:
             return config.UNKNOWN_LABEL, scores[best]

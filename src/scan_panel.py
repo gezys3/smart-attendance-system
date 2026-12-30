@@ -6,6 +6,7 @@ from datetime import datetime
 
 import config
 from attendance_logger import AttendanceLogger
+from comparison_logger import ComparisonLogger
 from detector import create_detector
 from ui import MARGIN, PAPER, SOFT_INK, TEXT, TITLE, Checklist, Choice, Text, px, shorten
 
@@ -19,6 +20,7 @@ class ScanPanel(tk.Frame):
         self.logger = AttendanceLogger()
         self.streaks = {}  # {name: frames in a row}
         self.save_failed = False
+        self.comparison = ComparisonLogger(recognizer)
 
         self.count = Text(self, font=TITLE)
         self.count.pack(fill="x", padx=MARGIN)
@@ -35,6 +37,9 @@ class ScanPanel(tk.Frame):
         self.speed = tk.Label(footer, font=TEXT, fg=SOFT_INK, bg=PAPER)
         self.speed.pack(side="right")
 
+        self.comparing = Text(self, color=SOFT_INK)
+        self.comparing.pack(side="bottom", fill="x", padx=MARGIN, pady=(px(10), 0))
+
         self.list = Checklist(self)
         self.list.pack(fill="both", expand=True)
 
@@ -50,6 +55,7 @@ class ScanPanel(tk.Frame):
 
         in_view = {name for _, _, name in results} - {config.UNKNOWN_LABEL}
         self.mark_present(in_view)
+        self.comparison.on_frame(frame)
         self.refresh(in_view)
         return [(box, label, name in in_view) for box, label, name in results]
 
@@ -69,6 +75,7 @@ class ScanPanel(tk.Frame):
         self.fps = 0.9 * self.fps + 0.1 / (now - self.last_time)
         self.last_time = now
         self.speed.config(text=f"{self.fps:.0f} FPS")
+        self.comparing.config(text=self.comparison.status())
 
         names = self.recognizer.names
         present = self.logger.logged
