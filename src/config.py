@@ -25,6 +25,7 @@ RESULTS_DIR = ROOT_DIR / "results"
 
 YUNET_MODEL = MODELS_DIR / "face_detection_yunet_2023mar.onnx"
 SFACE_MODEL = MODELS_DIR / "face_recognition_sface_2021dec.onnx"
+COMPARISON_FILE = RESULTS_DIR / "comparison.csv"
 EMBEDDINGS_FILE = ROOT_DIR / "models" / "embeddings.pkl"
 
 # --- Camera ---
@@ -56,6 +57,10 @@ DATE_FORMAT = "%Y-%m-%d"
 TIME_FORMAT = "%H:%M:%S"
 # Recognise the same person in this many frames in a row before logging
 STABLE_FRAMES = 5
+
+# --- Live comparison of Haar and YuNet ---
+COMPARE_FRAMES = 30  # frames measured for each student
+COMPARE_EVERY = 3  # use every 3rd frame, so the video stays smooth
 
 # --- Display ---
 WINDOW_TITLE = "Smart Attendance"

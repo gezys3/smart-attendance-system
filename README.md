@@ -123,6 +123,9 @@ smart-attendance-system/
 │   ├── build_exe.py          # Builds SmartAttendance.exe
 │   ├── model_files.py        # Downloads the model files on first use
 │   ├── attendance_logger.py  # Duplicate check + append to CSV
+│   ├── comparison_logger.py  # Live Haar vs YuNet measurements
+│   ├── comparison_report.py  # comparison.csv and the Excel file made from it
+│   ├── record_test.py        # Records test videos and writes labels.csv
 │   └── evaluate.py           # Runs the comparison experiment on the test set
 ├── assets/fonts/             # Barlow Semi Condensed (open licence)
 ├── models/                   # Downloaded .onnx model files (git-ignored)
@@ -215,6 +218,14 @@ Student Name,Date,Time of Detection
 - **Unknown faces are never logged.**
 - **Stability check (optional):** only log a student after they are recognised in ~5 consecutive frames to avoid one-frame mistakes.
 - `attendance/sample_attendance.csv` is a real output file from a test run, committed for submission.
+
+---
+
+### Live comparison file
+
+While **Scan** is open, both detectors also look at the same frames. After 30 measured frames of a student, their block in `results/comparison.csv` is added, or updated if it exists: one block per student with Haar and YuNet side by side, never a duplicate. `results/comparison.xlsx` shows the same numbers with colours and charts; run `python src/comparison_report.py` to open it. The `Notes` column is for our own remarks and is never overwritten. This is separate from attendance.
+
+A frame only counts when at least one method recognises the student, so these figures do not replace the labelled test in §8.
 
 ---
 
