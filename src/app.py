@@ -10,7 +10,7 @@ from camera import Camera
 from recognizer import FaceRecognizer
 from register_panel import RegisterPanel
 from scan_panel import ScanPanel
-from ui import BOLD, INK, MARGIN, PAPER, Choice, draw_faces, px
+from ui import BOLD, INK, MARGIN, PAPER, TEXT, Button, Choice, draw_faces, mirror, px
 
 
 class App(tk.Tk):
@@ -18,6 +18,7 @@ class App(tk.Tk):
         super().__init__()
         self.source = source
         self.camera = None
+        self.flipped = False
         self.recognizer = FaceRecognizer()
 
         self.title(config.WINDOW_TITLE)
@@ -28,6 +29,9 @@ class App(tk.Tk):
         self.build_side()
         self.video = tk.Label(self, bg=INK, fg=PAPER, font=BOLD, text="Starting the camera...")
         self.video.pack(fill="both", expand=True)
+        flip = Button(self.video, "Flip", self.flip)
+        flip.config(font=TEXT, padx=px(12), pady=px(3))
+        flip.place(relx=0.5, y=px(12), anchor="n")
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.after(100, self.tick)
 
@@ -58,6 +62,9 @@ class App(tk.Tk):
         self.panel = self.panels[mode]
         self.panel.pack(fill="both", expand=True)
 
+    def flip(self):
+        self.flipped = not self.flipped
+
     def tick(self):
         """Handle one frame, then schedule the next."""
         frame = self.next_frame()
@@ -66,6 +73,8 @@ class App(tk.Tk):
             return
 
         faces = self.panel.on_frame(frame)
+        if self.flipped:  # only the display: recognition and photos use the real frame
+            frame, faces = mirror(frame, faces)
         area = (self.video.winfo_width(), self.video.winfo_height())
         self.picture = ImageTk.PhotoImage(draw_faces(frame, faces, area))
         self.video.config(image=self.picture)

@@ -79,6 +79,13 @@ def draw_face(draw, box, label, known, image_width):
     draw.text((left + px(10), top + TAG_HEIGHT / 2), label, text_color, TAG_FONT, anchor="lm")
 
 
+def mirror(frame, faces):
+    """Flip the frame and its face boxes left to right. Labels stay readable."""
+    width = frame.shape[1]
+    faces = [((width - x - w, y, w, h), label, known) for (x, y, w, h), label, known in faces]
+    return cv2.flip(frame, 1), faces
+
+
 def draw_faces(frame, faces, area):
     """Return the frame scaled to fit the area. faces: (box, label, known)."""
     height, width = frame.shape[:2]
